@@ -1,133 +1,31 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>NEON CATCHER</title><style>body{margin:0;padding:0;height:100vh;background:#0a001a;display:flex;justify-content:center;align-items:center;overflow:hidden;font-family:sans-serif;touch-action:manipulation}canvas{border:6px solid #ff00aa;border-radius:20px;box-shadow:0 0 50px #ff00aa}#ui{position:absolute;top:15px;left:50%;transform:translateX(-50%);color:#fff;font-size:24px;font-weight:bold;text-shadow:0 0 15px #ff00aa}#start,#over{position:absolute;width:100%;height:100%;background:#000d;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#ff00aa;font-size:40px;text-align:center;z-index:9}#over h2{font-size:52px;margin:10px}button{margin-top:30px;padding:18px 70px;font-size:32px;background:#ff00aa;color:#fff;border:none;border-radius:50px;box-shadow:0 0 30px #ff00aa;cursor:pointer}button:active{transform:scale(.94)}</style></head><body>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SHDMD | ACCESS GRANTED</title>
+    <style>
+        body { background: #000; color: #aa00ff; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: 'Courier New', monospace; margin: 0; }
+        .logo { font-size: 80px; font-weight: bold; text-shadow: 0 0 20px #aa00ff; letter-spacing: 10px; }
+        .site { color: #fff; font-size: 20px; margin-top: 10px; opacity: 0.7; }
+        #timer { margin-top: 30px; font-size: 18px; color: #555; }
+    </style>
+</head>
+<body>
+    <div class="logo">SHDMD</div>
+    <div class="site">SHADOW.COM</div>
+    <div id="timer">System Initializing in 10...</div>
 
-<div id="start">
-  <h1>NEON CATCHER</h1>
-  <p>7 can • 100 saniye<br>Farklı topları yakala!</p>
-  <button onclick="basla()">BAŞLA</button>
-</div>
-
-<div id="over" style="display:none">
-  <h2 id="bitisMetni">SÜRE BİTTİ!</h2>
-  <p>Skor: <span id="son">0</span> • Level <span id="sonlv">1</span></p>
-  <button onclick="basla()">TEKRAR OYNA</button>
-</div>
-
-<div id="ui">
-  Skor: <span id="skor">0</span> Level: <span id="lv">1</span> Can: <span id="can">7</span> Süre: <span id="sure">100</span>
-</div>
-
-<canvas id="c"></canvas>
-
-<script>
-const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
-let w=Math.min(innerWidth-30,800),h=Math.min(innerHeight-120,620);
-cvs.width=w;cvs.height=h;
-
-let skor=0,can=7,level=1,oyun=false,toplar=[],sonrakiTop=0,baslangic=0;
-const renk=["#00ffff","#ff0066","#ffff66"];
-const oyuncu={x:w/2-70,y:h-60,w:140,h:28,hedef:w/2-70};
-
-function ses(f=800,s=0.1){
-  const a=new (AudioContext||webkitAudioContext)();
-  const o=a.createOscillator(),g=a.createGain();
-  o.connect(g);g.connect(a.destination);
-  o.frequency.value=f;g.gain.setValueAtTime(0.3,a.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.01,a.currentTime+s);
-  o.start();o.stop(a.currentTime+s);
-}
-
-cvs.ontouchstart=cvs.ontouchmove=e=>{e.preventDefault();const r=cvs.getBoundingClientRect();oyuncu.hedef=Math.max(0,Math.min(w-oyuncu.w,e.touches[0].clientX-r.left-oyuncu.w/2));}
-onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='a')oyuncu.hedef-=40;if(e.key==='ArrowRight'||e.key==='d')oyuncu.hedef+=40;}
-
-function yeniTop(){
-  const t=Math.random()*100;
-  let tip=0,hiz=4+level*0.5,puan=10,r=22;
-  if(t<60)tip=0;
-  else if(t<90){tip=1;hiz+=3;puan=20;}
-  else{tip=2;hiz-=1.5;r=32;puan=30;}
-  toplar.push({x:50+Math.random()*(w-100),y:-50,r,sy:hiz,sx:(Math.random()-0.5)*3,c:renk[tip],tip,puan});
-}
-
-function oyunDöngü(){
-  if(!oyun)return;
-  const gecen=(Date.now()-baslangic)/1000;
-  const kalan=100-gecen;
-  if(kalan<=0){
-    oyun=false;
-    document.getElementById("bitisMetni").textContent="SÜRE BİTTİ!";
-    document.getElementById("son").textContent=skor;
-    document.getElementById("sonlv").textContent=level;
-    document.getElementById("over").style.display="flex";
-    ses(150,0.8);
-    return;
-  }
-
-  level=Math.min(10,1+Math.floor(gecen/18));
-
-  ctx.clearRect(0,0,w,h);
-  oyuncu.x+=(oyuncu.hedef-oyuncu.x)*0.35;
-  ctx.fillStyle="#ff00aa";ctx.shadowBlur=30;ctx.shadowColor="#ff00aa";
-  ctx.fillRect(oyuncu.x,oyuncu.y,oyuncu.w,oyuncu.h);ctx.shadowBlur=0;
-
-  if(Date.now()>sonrakiTop && toplar.length<2+level){
-    yeniTop();
-    sonrakiTop=Date.now()+1800+Math.random()*1800-level*130;
-  }
-
-  for(let i=toplar.length-1;i>=0;i--){
-    let t=toplar[i];
-    t.x+=t.sx;t.y+=t.sy;
-    if(t.x<t.r||t.x>w-t.r)t.sx*=-1;
-    if(t.y+t.r>oyuncu.y && t.y-t.r<oyuncu.y+oyuncu.h && t.x>oyuncu.x && t.x<oyuncu.x+oyuncu.w){
-      skor+=t.puan;
-      if(t.tip===2)can=Math.min(12,can+1);
-      ses(900+t.tip*200,0.12);
-      toplar.splice(i,1);continue;
-    }
-    if(t.y>h+50){
-      can--;
-      ses(200,0.4);
-      toplar.splice(i,1);
-      if(can<=0){
-        oyun=false;
-        document.getElementById("bitisMetni").textContent="CANIN BİTTİ!";
-        document.getElementById("son").textContent=skor;
-        document.getElementById("sonlv").textContent=level;
-        document.getElementById("over").style.display="flex";
-        ses(150,0.8);
-        return;
-      }
-    }
-    ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,Math.PI*2);
-    ctx.fillStyle=t.c;ctx.shadowBlur=30;ctx.shadowColor=t.c;ctx.fill();
-  }
-
-  document.getElementById("skor").textContent=skor;
-  document.getElementById("lv").textContent=level;
-  document.getElementById("can").textContent=can;
-  document.getElementById("sure").textContent=Math.ceil(kalan);
-
-  requestAnimationFrame(oyunDöngü);
-}
-
-function basla(){
-  document.getElementById("start").style.display="none";
-  document.getElementById("over").style.display="none";
-  skor=0;can=7;level=1;toplar=[];
-  oyuncu.x=w/2-70;oyuncu.hedef=oyuncu.x;
-  baslangic=Date.now();
-  sonrakiTop=Date.now()+2000;
-  document.getElementById("skor").textContent="0";
-  document.getElementById("lv").textContent="1";
-  document.getElementById("can").textContent="7";
-  document.getElementById("sure").textContent="100";
-  oyun=true;
-  ses(700,0.2);
-  oyunDöngü();
-}
-
-onresize=()=>{w=Math.min(innerWidth-30,800);h=Math.min(innerHeight-120,620);cvs.width=w;cvs.height=h;oyuncu.y=h-60;};
-oyunDöngü();
-</script>
-</body></html>
+    <script>
+        let count = 10;
+        let x = setInterval(function() {
+            count--;
+            document.getElementById("timer").innerHTML = "System Initializing in " + count + "...";
+            if (count <= 0) {
+                clearInterval(x);
+                alert("SHDMD: FNaF 1 All Unlocked! Redirecting...");
+                // Buraya ileride hile panelini veya indirme linkini koyacağız
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
